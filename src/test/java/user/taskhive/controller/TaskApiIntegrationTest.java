@@ -45,7 +45,9 @@ class TaskApiIntegrationTest {
     void getTask_Own_ReturnsOk() throws Exception {
         mockMvc.perform(get("/tasks/1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Task for Testing"));
+                .andExpect(jsonPath("$.name").value("Task for Testing"))
+                .andExpect(jsonPath("$.projectId").value(1))
+                .andExpect(jsonPath("$.assigneeId").value(1));
     }
 
     @Test
