@@ -120,4 +120,17 @@ class ProjectApiIntegrationTest {
         mockMvc.perform(get("/projects").param("sort", "string"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    @WithMockUser(username = "testuser@example.com", roles = "USER")
+    void createProject_WithoutStartDate_StartsToday() throws Exception {
+        CreateProjectRequestDto requestDto = new CreateProjectRequestDto();
+        requestDto.setName("No dates project");
+
+        mockMvc.perform(post("/projects")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(requestDto)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.startDate").value(LocalDate.now().toString()));
+    }
 }
