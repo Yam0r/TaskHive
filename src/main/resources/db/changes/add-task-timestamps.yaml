@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - changeSet:
+      id: add-task-timestamps
+      author: Yaroslav
+      changes:
+        - addColumn:
+            tableName: tasks
+            columns:
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: completed_at
+                  type: TIMESTAMP WITH TIME ZONE
+        - sql:
+            sql: UPDATE tasks SET completed_at = created_at WHERE status = 'COMPLETED'

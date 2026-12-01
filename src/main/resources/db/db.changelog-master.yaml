@@ -27,3 +27,5 @@ databaseChangeLog:
       file: db/changes/add-tasks-defaults.yaml
   - include:
       file: db/changes/add-cascade-delete-to-foreign-keys.yaml
+  - include:
+      file: db/changes/add-task-timestamps.yaml
