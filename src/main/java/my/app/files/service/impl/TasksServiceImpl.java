@@ -1,11 +1,20 @@
 package my.app.files.service.impl;
 
 import jakarta.persistence.EntityNotFoundException;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import my.app.files.dto.task.CreateTaskRequestDto;
+import my.app.files.dto.task.TaskActivityDto;
 import my.app.files.dto.task.TaskDto;
 import my.app.files.dto.task.TaskStatisticsDto;
 import my.app.files.dto.task.UpdateTaskRequestDto;
@@ -28,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class TasksServiceImpl implements TasksService {
+    private final Clock clock;
     private final TaskRepository taskRepository;
     private final TaskMapper taskMapper;
     private final UserRepository userRepository;
@@ -41,7 +51,11 @@ public class TasksServiceImpl implements TasksService {
 
         if (task.getStatus() == null) {
             task.setStatus(TaskStatus.NOT_STARTED);
+
         }
+        Instant now = clock.instant();
+        task.setCreatedAt(now);
+        task.syncCompletedAt(now);
 
         Optional.ofNullable(createTaskRequestDto.getAssigneeId())
                 .map(this::getUserById)
@@ -87,6 +101,7 @@ public class TasksServiceImpl implements TasksService {
                            String userEmail) {
         Task task = getOwnedTask(id, userEmail);
         taskMapper.updateTaskFromDto(updateTaskRequestDto, task);
+        task.syncCompletedAt(clock.instant());
 
         Optional.ofNullable(updateTaskRequestDto.getAssigneeId())
                 .map(this::getUserById)
@@ -139,6 +154,37 @@ public class TasksServiceImpl implements TasksService {
         taskRepository.save(task);
 
         return taskMapper.toDto(task);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TaskActivityDto> getMyActivity(String userEmail, int days, ZoneId zone) {
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+
+        LocalDate today = LocalDate.now(clock.withZone(zone));
+        LocalDate firstDay = today.minusDays(days - 1L);
+        Instant from = firstDay.atStartOfDay(zone).toInstant();
+
+        List<Task> tasks = taskRepository.findActivityOfAssignee(user.getId(), from);
+        Map<LocalDate, Long> created = countByDay(tasks, Task::getCreatedAt, zone);
+        Map<LocalDate, Long> completed = countByDay(tasks, Task::getCompletedAt, zone);
+
+        // One entry per day, days without activity included as zeros
+        return firstDay.datesUntil(today.plusDays(1))
+                .map(day -> new TaskActivityDto(day,
+                        created.getOrDefault(day, 0L),
+                        completed.getOrDefault(day, 0L)))
+                .toList();
+    }
+
+    private Map<LocalDate, Long> countByDay(List<Task> tasks,
+                                            Function<Task, Instant> timestamp, ZoneId zone) {
+        return tasks.stream()
+                .map(timestamp)
+                .filter(Objects::nonNull)
+                .map(instant -> LocalDate.ofInstant(instant, zone))
+                .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
     }
 
     private User getUserById(Long userId) {

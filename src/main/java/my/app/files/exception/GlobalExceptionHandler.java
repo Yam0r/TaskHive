@@ -1,5 +1,6 @@
 package my.app.files.exception;
 
+import java.time.DateTimeException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +16,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 @Slf4j
 @RestControllerAdvice
@@ -84,5 +86,11 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("error", "Invalid sort property: " + ex.getPropertyName());
         return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler({HandlerMethodValidationException.class, DateTimeException.class})
+    public ResponseEntity<Map<String, String>> handleInvalidParameter(Exception ex) {
+        return new ResponseEntity<>(Map.of("error", "Invalid request parameter"),
+                HttpStatus.BAD_REQUEST);
     }
 }

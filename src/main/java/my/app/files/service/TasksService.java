@@ -1,7 +1,9 @@
 package my.app.files.service;
 
+import java.time.ZoneId;
 import java.util.List;
 import my.app.files.dto.task.CreateTaskRequestDto;
+import my.app.files.dto.task.TaskActivityDto;
 import my.app.files.dto.task.TaskDto;
 import my.app.files.dto.task.TaskStatisticsDto;
 import my.app.files.dto.task.UpdateTaskRequestDto;
@@ -25,4 +27,6 @@ public interface TasksService {
     List<TaskDto> getMyTasks(String userEmail, Pageable pageable);
 
     TaskStatisticsDto getMyStatistics(String userEmail);
+
+    List<TaskActivityDto> getMyActivity(String userEmail, int days, ZoneId zone);
 }

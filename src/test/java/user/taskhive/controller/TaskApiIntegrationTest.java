@@ -4,11 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import my.app.files.dto.task.CreateTaskRequestDto;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +33,7 @@ class TaskApiIntegrationTest {
     private static final String OWNER = "testuser@example.com";
     private static final String STRANGER = "admin@example.com";
     private static final String COUNT_TASKS_QUERY = "SELECT COUNT(*) FROM tasks";
+    private static final Instant NOW = Instant.parse("2026-11-28T10:00:00Z");
 
     @Autowired
     private MockMvc mockMvc;
@@ -86,5 +90,30 @@ class TaskApiIntegrationTest {
                 .andExpect(status().isNotFound());
 
         assertThat(jdbcTemplate.queryForObject(COUNT_TASKS_QUERY, Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    @WithMockUser(username = OWNER, roles = "USER")
+    void getMyActivity_CompletingTask_CountsTodayAsCompleted() throws Exception {
+        mockMvc.perform(put("/tasks/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"COMPLETED\"}"))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/tasks/my/activity").param("days", "7"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(7))
+                .andExpect(jsonPath("$[6].date").value(LocalDate.now(ZoneOffset.UTC).toString()))
+                .andExpect(jsonPath("$[6].created").value(1))
+                .andExpect(jsonPath("$[6].completed").value(1));
+    }
+
+    @Test
+    @WithMockUser(username = OWNER, roles = "USER")
+    void getMyActivity_InvalidParams_ReturnsBadRequest() throws Exception {
+        mockMvc.perform(get("/tasks/my/activity").param("days", "0"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/tasks/my/activity").param("zone", "Mars/Olympus"))
+                .andExpect(status().isBadRequest());
     }
 }

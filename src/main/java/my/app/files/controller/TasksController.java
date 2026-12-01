@@ -3,9 +3,13 @@ package my.app.files.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import java.time.ZoneId;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import my.app.files.dto.task.CreateTaskRequestDto;
+import my.app.files.dto.task.TaskActivityDto;
 import my.app.files.dto.task.TaskDto;
 import my.app.files.dto.task.TaskStatisticsDto;
 import my.app.files.dto.task.UpdateTaskRequestDto;
@@ -24,6 +28,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Tasks", description = "Manages tasks within projects, "
@@ -130,5 +135,17 @@ public class TasksController {
             @AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(tasksService.removeLabelFromTask(taskId, labelId,
                 userDetails.getUsername()));
+    }
+
+    @Operation(summary = "Get my activity",
+            description = "Tasks created and completed per day for the last N days.")
+    @PreAuthorize("hasAuthority('ROLE_USER') or hasAuthority('ROLE_ADMIN')")
+    @GetMapping("/my/activity")
+    public ResponseEntity<List<TaskActivityDto>> getMyActivity(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @RequestParam(defaultValue = "7") @Min(1) @Max(90) int days,
+            @RequestParam(defaultValue = "UTC") String zone) {
+        return ResponseEntity.ok(
+                tasksService.getMyActivity(userDetails.getUsername(), days, ZoneId.of(zone)));
     }
 }
