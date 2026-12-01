@@ -1,6 +1,7 @@
 package my.app.files.service.impl;
 
 import jakarta.persistence.EntityNotFoundException;
+import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import my.app.files.dto.project.CreateProjectRequestDto;
@@ -32,6 +33,9 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public ProjectDto createANewProject(CreateProjectRequestDto requestDto, String userEmail) {
         Project project = projectMapper.toProject(requestDto);
+        if (project.getStartDate() == null) {
+            project.setStartDate(LocalDate.now());
+        }
         project.setUser(getUserByEmail(userEmail));
         return projectMapper.toProjectDto(projectRepository.save(project));
     }

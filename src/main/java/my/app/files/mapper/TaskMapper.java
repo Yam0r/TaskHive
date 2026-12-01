@@ -12,6 +12,8 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
 
 @Mapper(componentModel = "spring")
 public interface TaskMapper {
+    @Mapping(target = "assigneeId", source = "assignee.id")
+    @Mapping(target = "projectId", source = "project.id")
     TaskDto toDto(Task task);
 
     @Mapping(target = "id", ignore = true)
