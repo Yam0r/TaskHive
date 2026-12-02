@@ -118,4 +118,15 @@ class TaskApiIntegrationTest {
         mockMvc.perform(get("/tasks/my/activity").param("zone", "Mars/Olympus"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    @WithMockUser(username = OWNER, roles = "USER")
+    void getTask_WithAssignedLabel_ReturnsLabelIds() throws Exception {
+        mockMvc.perform(post("/tasks/1/labels/1"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/tasks/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.labelIds[0]").value(1));
+    }
 }
