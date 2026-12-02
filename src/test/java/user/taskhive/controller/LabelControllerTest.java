@@ -51,7 +51,7 @@ class LabelControllerTest {
                 .thenReturn(new LabelDto(1L, "LabelTest", "blue"));
         CreateLabelRequestDto requestDto = new CreateLabelRequestDto();
         requestDto.setName("LabelTest");
-        requestDto.setColor("blue");
+        requestDto.setColor("#2563eb");
 
         mockMvc.perform(post("/labels")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -99,7 +99,7 @@ class LabelControllerTest {
                 .thenReturn(new LabelDto(1L, "UpdatedLabel", "yellow"));
         UpdateLabelRequestDto requestDto = new UpdateLabelRequestDto();
         requestDto.setName("UpdatedLabel");
-        requestDto.setColor("yellow");
+        requestDto.setColor("#ca8a04");
 
         mockMvc.perform(put("/labels/1")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -193,5 +193,18 @@ class LabelControllerTest {
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(labelService);
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void createLabel_InvalidColor_ReturnsBadRequest() throws Exception {
+        CreateLabelRequestDto requestDto = new CreateLabelRequestDto();
+        requestDto.setName("Bug");
+        requestDto.setColor("red; background: url(x)");
+
+        mockMvc.perform(post("/labels")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(requestDto)))
+                .andExpect(status().isBadRequest());
     }
 }

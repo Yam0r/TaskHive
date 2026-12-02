@@ -2,6 +2,7 @@ package user.taskhive.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -77,7 +78,8 @@ class AuthenticationControllerTest {
         mockMvc.perform(get("/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value(NEW_USER_EMAIL));
+                .andExpect(jsonPath("$.email").value(NEW_USER_EMAIL))
+                .andExpect(jsonPath("$.roles[0]").value("USER"));
     }
 
     @Test
@@ -141,7 +143,8 @@ class AuthenticationControllerTest {
     void protectedEndpoint_WithInvalidToken_ReturnsUnauthorized() throws Exception {
         mockMvc.perform(get("/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer invalid.token.value"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist(HttpHeaders.WWW_AUTHENTICATE));
     }
 
     private void registerNewUser() throws Exception {
