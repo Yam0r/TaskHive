@@ -129,4 +129,20 @@ class TaskApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.labelIds[0]").value(1));
     }
+
+    @Test
+    @WithMockUser(username = OWNER, roles = "USER")
+    void createTask_WithForeignAssigneeId_AssignsTaskToCreator() throws Exception {
+        CreateTaskRequestDto requestDto = new CreateTaskRequestDto();
+        requestDto.setName("My task");
+        requestDto.setDueDate(LocalDate.now().plusDays(7));
+        requestDto.setProjectId(1L);
+        requestDto.setAssigneeId(2L);
+
+        mockMvc.perform(post("/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(requestDto)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.assigneeId").value(1));
+    }
 }

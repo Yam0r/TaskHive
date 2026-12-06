@@ -57,11 +57,9 @@ public class TasksServiceImpl implements TasksService {
         task.setCreatedAt(now);
         task.syncCompletedAt(now);
 
-        Optional.ofNullable(createTaskRequestDto.getAssigneeId())
-                .map(this::getUserById)
-                .ifPresent(task::setAssignee);
-
-        task.setProject(getOwnedProject(createTaskRequestDto.getProjectId(), userEmail));
+        Project project = getOwnedProject(createTaskRequestDto.getProjectId(), userEmail);
+        task.setProject(project);
+        task.setAssignee(project.getUser());
 
         Optional.ofNullable(createTaskRequestDto.getLabelIds())
                 .map(labelRepository::findAllById)
@@ -102,10 +100,6 @@ public class TasksServiceImpl implements TasksService {
         Task task = getOwnedTask(id, userEmail);
         taskMapper.updateTaskFromDto(updateTaskRequestDto, task);
         task.syncCompletedAt(clock.instant());
-
-        Optional.ofNullable(updateTaskRequestDto.getAssigneeId())
-                .map(this::getUserById)
-                .ifPresent(task::setAssignee);
 
         taskRepository.save(task);
     }
@@ -185,11 +179,6 @@ public class TasksServiceImpl implements TasksService {
                 .filter(Objects::nonNull)
                 .map(instant -> LocalDate.ofInstant(instant, zone))
                 .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
-    }
-
-    private User getUserById(Long userId) {
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new EntityNotFoundException("User not found"));
     }
 
     private Label getLabelById(Long labelId) {
