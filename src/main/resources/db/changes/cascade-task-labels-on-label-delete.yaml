@@ -1,0 +1,15 @@
+databaseChangeLog:
+  - changeSet:
+      id: cascade-task-labels-on-label-delete
+      author: Yaroslav
+      changes:
+        - dropForeignKeyConstraint:
+            baseTableName: task_labels
+            constraintName: fk_task_labels_labels
+        - addForeignKeyConstraint:
+            baseTableName: task_labels
+            baseColumnNames: label_id
+            constraintName: fk_task_labels_labels
+            referencedTableName: labels
+            referencedColumnNames: id
+            onDelete: CASCADE
