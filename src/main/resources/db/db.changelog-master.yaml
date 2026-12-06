@@ -29,3 +29,5 @@ databaseChangeLog:
       file: db/changes/add-cascade-delete-to-foreign-keys.yaml
   - include:
       file: db/changes/add-task-timestamps.yaml
+  - include:
+      file: db/changes/cascade-task-labels-on-label-delete.yaml
