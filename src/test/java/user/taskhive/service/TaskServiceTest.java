@@ -66,16 +66,16 @@ class TaskServiceTest {
     private Clock clock = Clock.fixed(Instant.parse("2026-11-28T10:00:00Z"), ZoneOffset.UTC);
 
     @Test
-    void createANewTask_ValidRequest_SetsDefaultStatusProjectAndAssignee() {
+    void createANewTask_ValidRequest_AssignsProjectOwnerAndIgnoresAssigneeId() {
         CreateTaskRequestDto requestDto = new CreateTaskRequestDto();
         requestDto.setProjectId(1L);
         requestDto.setAssigneeId(2L);
         when(taskMapper.toEntity(requestDto)).thenReturn(new Task());
+        User owner = TestDataUtil.createTestUser(1L, OWNER_EMAIL, "John", "Doe");
         Project project = TestDataUtil.createTestProject(1L);
+        project.setUser(owner);
         when(projectRepository.findByIdAndUserEmail(1L, OWNER_EMAIL))
                 .thenReturn(Optional.of(project));
-        User assignee = TestDataUtil.createTestUser(2L, "assignee@example.com", "John", "Doe");
-        when(userRepository.findById(2L)).thenReturn(Optional.of(assignee));
         when(taskRepository.save(any(Task.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         TaskDto taskDto = new TaskDto();
@@ -88,9 +88,9 @@ class TaskServiceTest {
         Task savedTask = captor.getValue();
         assertThat(savedTask.getStatus()).isEqualTo(TaskStatus.NOT_STARTED);
         assertThat(savedTask.getProject()).isSameAs(project);
-        assertThat(savedTask.getAssignee()).isSameAs(assignee);
+        assertThat(savedTask.getAssignee()).isSameAs(owner);
         assertThat(result).isSameAs(taskDto);
-        verifyNoInteractions(labelRepository);
+        verifyNoInteractions(userRepository, labelRepository);
     }
 
     @Test
